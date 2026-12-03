@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/branding/opl-skills-logo.png" alt="OPL Skills logo" width="132" />
+</p>
+
 # OPL Skills
 
 Independently useful public Codex workflows maintained by `gaofeng21cn`. The
