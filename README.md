@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/branding/opl-skills-logo.png" alt="OPL Skills logo" width="132" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-logo-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-logo.png" />
+    <img src="assets/branding/opl-skills-logo.png" alt="OPL Skills logo" width="132" />
+  </picture>
 </p>
 
 # OPL Skills
