@@ -10,13 +10,12 @@ description: Use only for Apple Mail or Mail.app tasks on macOS, including listi
 This skill is the macOS Mail.app entry point. It implements `mail.*` automation
 with JSON output designed for agent workflows.
 
-For local synced mail archives, full-text FTS5 search, or auditable draft/send
-workflows, prefer `opl-relay` (or `himalaya` for direct IMAP access) as the
-canonical owner. When `opl-relay` is installed, `scripts/apple_apps.py`
-delegates supported read-only Mail.app operations (`accounts`, `mailboxes`,
-`recent`, `read`) to `opl-relay` automatically and falls back to the minimal
-Mail.app JXA script for local-only operations (`triage-meta`, `mark`, `move`,
-`archive`, `delete`) or when `opl-relay` is unavailable.
+For multi-account server-side filing, full-inbox search, or auditable draft/send
+workflows, prefer **MailX** (`mailx-mcp`, or `himalaya` for direct CLI IMAP access)
+as the canonical owner. This skill drives local `Mail.app` directly via JXA/AppleScript
+for lightweight local inspection and UI-scoped operations (`accounts`, `mailboxes`,
+`recent`, `triage-meta`, `search`, `read`, `mark`, `move`, `archive`, `delete`),
+with optional `--backend himalaya` delegation.
 
 ## When to Use
 
@@ -29,8 +28,8 @@ Do not use this skill for webmail sites opened in a browser.
 ## Command Surface
 
 The helper lives next to this skill at `scripts/apple_apps.py`.
-Optional `--backend {auto,mail-app,opl-relay,himalaya}` selects delegation vs
-direct Mail.app fallback (default: `auto`).
+Optional `--backend {auto,mail-app,himalaya}` selects direct Mail.app execution vs
+`himalaya` CLI delegation (default: `auto`).
 
 Read-only commands:
 
@@ -41,7 +40,6 @@ python3 scripts/apple_apps.py mail recent --account "SYSU" --limit 1 --include-r
 python3 scripts/apple_apps.py mail triage-meta --account "SYSU" --mailbox-path "INBOX" --limit 5 --include-read --on-date "2026-03-18"
 python3 scripts/apple_apps.py mail search --account "SYSU" --query "invoice" --limit 20
 python3 scripts/apple_apps.py mail search --account "SYSU" --query "Beta view" --limit 10 --include-read --include-body
-python3 scripts/apple_apps.py --backend opl-relay mail search --account "SYSU" --query "invoice" --limit 20
 python3 scripts/apple_apps.py mail read --id 141819 --account "SYSU" --mailbox-path "INBOX"
 ```
 
@@ -57,17 +55,17 @@ python3 scripts/apple_apps.py mail delete --id 141819 --account "SYSU" --mailbox
 ## Workflow
 
 1. For daily inbox triage, start with `triage-meta`.
-2. For point lookups and thread recovery, use `search` (or `--backend opl-relay` for full local FTS5 search).
+2. For point lookups and thread recovery, use `search` (or switch to MailX MCP for full-mailbox search).
 3. For one-message inspection, use `recent`.
 4. Capture the returned `id`, `account`, and `mailboxPath`.
 5. Pass those exact values into `read`, `mark`, `move`, `archive`, or `delete`.
-6. For creating, reviewing, or sending drafts, hand off to `opl-relay draft`.
+6. For creating, reviewing, or sending drafts, hand off to MailX (`mailx-mcp`).
 
 ## Current Limits
 
 - Header unfolding, RFC 2047 decoding, and date/Received parsing use Python's standard library `email.parser.HeaderParser` and `email.utils.parsedate_to_datetime`.
 - `triage-meta` reads lightweight metadata from headers without loading message bodies.
-- `search` prefers lightweight thread-aware matching when `--include-body` is not set; `--include-body` performs two-stage recall and batched body reads. For full-mailbox indexed search, pass `--backend opl-relay`.
+- `search` prefers lightweight thread-aware matching when `--include-body` is not set; `--include-body` performs two-stage recall and batched body reads. For full-mailbox indexed search across accounts, use MailX (`mailx-mcp`).
 - `read`, `mark`, `move`, `archive`, and `delete` are verified for top-level mailbox paths such as `INBOX` and `Archive`.
 - After `move` or `archive`, Mail may assign a new internal numeric `id`; refresh it with another `recent` or `read` before the next mutation.
 

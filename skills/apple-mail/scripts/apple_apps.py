@@ -348,15 +348,8 @@ def search_meta_items(items: list[dict], *, query: str, limit: int) -> list[dict
 
 
 # ---------------------------------------------------------------------------
-# Canonical backend delegation (opl-relay / himalaya) + Mail.app JXA fallback
+# Optional CLI backend delegation (himalaya) + Mail.app JXA execution
 # ---------------------------------------------------------------------------
-
-
-def resolve_opl_relay_bin() -> str | None:
-    configured = os.environ.get("OPL_RELAY_BIN", "").strip()
-    if configured:
-        return configured
-    return shutil.which("opl-relay")
 
 
 def resolve_himalaya_bin() -> str | None:
@@ -375,79 +368,6 @@ def _run_json_command(cmd: list[str]) -> object | None:
     except json.JSONDecodeError:
         return None
 
-
-def delegate_to_opl_relay(action: str, payload: dict, *, allow_store_search: bool = False) -> object | None:
-    """Delegate canonical read/search operations to opl-relay when available."""
-    relay_bin = resolve_opl_relay_bin()
-    if not relay_bin:
-        return None
-    if action == "accounts":
-        data = _run_json_command([relay_bin, "--json", "apple-mail", "accounts"])
-        if isinstance(data, dict) and data.get("ok") and isinstance(data.get("accounts"), list):
-            return data["accounts"]
-        return None
-    if action == "mailboxes" and payload.get("account"):
-        data = _run_json_command(
-            [relay_bin, "--json", "apple-mail", "mailboxes", "--account", str(payload["account"])]
-        )
-        if isinstance(data, dict) and data.get("ok") and isinstance(data.get("mailboxes"), list):
-            return data["mailboxes"]
-        return None
-    if action == "recent" and payload.get("account"):
-        mailbox_path = str(payload.get("mailboxPath") or payload.get("mailbox") or "INBOX")
-        cmd = [
-            relay_bin,
-            "--json",
-            "apple-mail",
-            "recent",
-            "--account",
-            str(payload["account"]),
-            "--mailbox-path",
-            mailbox_path,
-            "--limit",
-            str(int(payload.get("limit", 20))),
-        ]
-        if payload.get("includeRead"):
-            cmd.append("--include-read")
-        data = _run_json_command(cmd)
-        if isinstance(data, dict) and data.get("ok") and isinstance(data.get("messages"), list):
-            return data["messages"]
-        return None
-    if action == "read" and payload.get("account") and payload.get("id"):
-        mailbox_path = str(payload.get("mailboxPath") or payload.get("mailbox") or "INBOX")
-        data = _run_json_command(
-            [
-                relay_bin,
-                "--json",
-                "apple-mail",
-                "read",
-                "--account",
-                str(payload["account"]),
-                "--mailbox-path",
-                mailbox_path,
-                "--id",
-                str(payload["id"]),
-            ]
-        )
-        if isinstance(data, dict) and data.get("ok") and isinstance(data.get("message"), dict):
-            return data["message"]
-        return None
-    if action == "search" and allow_store_search:
-        query = str(payload.get("query") or "").strip()
-        if not query:
-            return None
-        cmd = [relay_bin, "--json", "search", query, "--limit", str(int(payload.get("limit", 20)))]
-        if payload.get("account"):
-            cmd.extend(["--account", str(payload["account"])])
-        if payload.get("mailboxPath") or payload.get("mailbox"):
-            cmd.extend(["--folder", str(payload.get("mailboxPath") or payload.get("mailbox"))])
-        if not payload.get("includeBody"):
-            cmd.append("--no-include-body")
-        data = _run_json_command(cmd)
-        if isinstance(data, dict) and data.get("ok") and isinstance(data.get("messages"), list):
-            return data["messages"]
-        return None
-    return None
 
 
 def delegate_to_himalaya(action: str, payload: dict) -> object | None:
@@ -882,9 +802,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--pretty", action="store_true", help="Pretty-print JSON output")
     parser.add_argument(
         "--backend",
-        choices=("auto", "mail-app", "opl-relay", "himalaya"),
+        choices=("auto", "mail-app", "himalaya"),
         default="auto",
-        help="Mail backend: auto delegates read/search to opl-relay when available, with Mail.app JXA fallback",
+        help="Mail backend: auto/mail-app uses local Mail.app JXA; himalaya delegates to himalaya CLI",
     )
 
     domains = parser.add_subparsers(dest="domain", required=True)
@@ -967,20 +887,11 @@ def args_to_payload(namespace: argparse.Namespace) -> dict:
 
 
 def dispatch_mail_action(action: str, payload: dict, *, backend: str = "auto") -> object:
-    if backend == "opl-relay":
-        delegated = delegate_to_opl_relay(action, payload, allow_store_search=True)
-        if delegated is None:
-            raise SystemExit(f"opl-relay backend unavailable or unsupported for action: {action}")
-        return delegated
     if backend == "himalaya":
         delegated = delegate_to_himalaya(action, payload)
         if delegated is None:
             raise SystemExit(f"himalaya backend unavailable or unsupported for action: {action}")
         return delegated
-    if backend == "auto" and action in {"accounts", "mailboxes", "recent", "read"}:
-        delegated = delegate_to_opl_relay(action, payload, allow_store_search=False)
-        if delegated is not None:
-            return delegated
 
     if action == "recent" and can_use_fast_recent(payload):
         return fast_recent(payload)

@@ -1,6 +1,6 @@
 ---
 name: mail-triage
-description: Use when triaging today's new emails through Apple Mail, filtering review invitations, or explaining manuscript status updates and thread context; route full-inbox, multi-day, synced, or auditable work to codex-mail-workbench.
+description: Use when triaging today's new emails through Apple Mail, filtering review invitations, or explaining manuscript status updates and thread context; route full-inbox, multi-day, synced, or auditable work to MailX (`mailx-mcp`).
 ---
 
 # Mail Triage
@@ -10,7 +10,7 @@ description: Use when triaging today's new emails through Apple Mail, filtering 
 This skill is the lightweight Apple Mail path for deciding which new emails are
 worth attention. It is optimized for same-day screening, academic inboxes,
 review invitations, manuscript status updates, and ongoing conversations. It is
-a companion to `codex-mail-workbench`, not a replacement for it.
+a companion to `MailX (`mailx-mcp`)`, not a replacement for it.
 
 ## Route Selection
 
@@ -23,7 +23,7 @@ Use this skill with `apple-mail` when the request is primarily:
 - dependent on UI-local mailbox, read/unread, or message state;
 - a narrow thread or status lookup that does not require a fresh IMAP sync.
 
-Use `codex-mail-workbench` instead when the request requires:
+Use `MailX (`mailx-mcp`)` instead when the request requires:
 
 - the complete current inbox, multiple dates, or every configured account;
 - explicit IMAP sync freshness or broad historical search;
@@ -36,25 +36,17 @@ state the handoff and restart fact gathering there instead of combining results.
 
 ## Shared Private Policy
 
-Before making personal triage or routing judgments, read the OPL Relay private
-workspace entry point when it exists:
+Before making personal triage or routing judgments, read the local mail-workbench
+workflow notes when present (for example `~/workspace/mail-workbench/notes/current-workflow.md`),
+or fall back to this skill's built-in rules and
+[`references/journal-evaluation.md`](references/journal-evaluation.md).
 
-1. Use `$OPL_RELAY_WORKSPACE/AGENTS.md` when `OPL_RELAY_WORKSPACE` is set.
-2. Otherwise use `~/.opl-relay/workspaces/default/AGENTS.md` when present.
-3. Follow the required read order from that entry point.
-
-The overlay supplies policy and personal context only. While this route is
-active, mailbox facts still come exclusively from Apple Mail; do not run
-`codex-mail` merely to apply the shared policy. If the overlay is unavailable,
-continue with this skill's built-in rules and
-[`references/journal-evaluation.md`](references/journal-evaluation.md), and state
-that private policy coverage was unavailable.
-
+While the Apple Mail route is active, mailbox facts come exclusively from Apple Mail.
 Keep route identifiers isolated:
 
 - Apple Mail uses the exact `id`, `account`, and `mailboxPath` tuple.
-- Mail Bench uses `storage_ref`.
-- Never translate, substitute, or combine these handles. Execute a follow-up
+- MailX (`mailx-mcp`) uses its own account, folder, and message identifiers.
+- Never translate, substitute, or combine handles across routes. Execute a follow-up
   operation only through the route that produced its handle.
 
 ## Workflow
@@ -91,7 +83,7 @@ python3 ~/.codex/skills/apple-mail/scripts/apple_apps.py mail search --account "
 7. Read 1-2 related emails from the returned thread context only if the current email still lacks enough detail.
 8. If a decision requires complete-inbox coverage, fresh IMAP state, stable batch
    handles, or recipient evidence Apple Mail cannot expose, hand off to
-   `codex-mail-workbench` and restart that part of the inspection there.
+   `MailX (`mailx-mcp`)` and restart that part of the inspection there.
 
 ## Review Invitations
 
@@ -139,5 +131,5 @@ For low-value review invitations, one short dismissal line is enough.
 - For web checks, prefer official sources through the active research route.
 - Reading shared policy never grants permission to send, delete, archive, move,
   or mark mail.
-- Do not claim IMAP freshness, complete-inbox coverage, or a `storage_ref` from
+- Do not claim IMAP freshness or complete-inbox coverage from
   the Apple Mail route.

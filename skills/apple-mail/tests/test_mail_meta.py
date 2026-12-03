@@ -303,33 +303,15 @@ def test_extract_header_metadata_decodes_rfc2047_and_folded_headers() -> None:
     assert thread["references"] == ["<root@example.test>", "<mid@example.test>"]
 
 
-def test_dispatch_delegates_to_opl_relay_and_falls_back_to_mail_app(monkeypatch) -> None:
-    calls: list[list[str]] = []
-
-    def fake_run(cmd: list[str], **_kwargs):
-        calls.append(cmd)
-        if cmd[0] == "/usr/local/bin/opl-relay":
-            if "accounts" in cmd:
-                return type("R", (), {"returncode": 0, "stdout": '{"ok": true, "accounts": [{"name": "Work"}]}', "stderr": ""})()
-            if "search" in cmd:
-                return type("R", (), {"returncode": 0, "stdout": '{"ok": true, "messages": [{"storage_ref": "email-store://work/INBOX/1/abc"}]}', "stderr": ""})()
-            return type("R", (), {"returncode": 2, "stdout": "", "stderr": "unsupported"})()
-        raise AssertionError(f"unexpected command {cmd}")
-
-    monkeypatch.setattr(apple_apps, "resolve_opl_relay_bin", lambda: "/usr/local/bin/opl-relay")
-    monkeypatch.setattr(apple_apps.subprocess, "run", fake_run)
-
-    accounts = apple_apps.dispatch_mail_action("accounts", {}, backend="auto")
-    assert accounts == [{"name": "Work"}]
-    assert calls[-1] == ["/usr/local/bin/opl-relay", "--json", "apple-mail", "accounts"]
-
-    searched = apple_apps.dispatch_mail_action("search", {"query": "invoice", "limit": 5}, backend="opl-relay")
-    assert searched == [{"storage_ref": "email-store://work/INBOX/1/abc"}]
-
+def test_dispatch_auto_uses_mail_app_directly(monkeypatch) -> None:
     fallback_called: list[tuple[str, dict]] = []
-    monkeypatch.setattr(apple_apps, "run_mail", lambda action, payload: fallback_called.append((action, payload)) or {"id": 9, "subject": "Fallback"})
+    monkeypatch.setattr(
+        apple_apps,
+        "run_mail",
+        lambda action, payload: fallback_called.append((action, payload)) or {"id": 9, "subject": "Direct Mail.app"},
+    )
     read_result = apple_apps.dispatch_mail_action("read", {"account": "Work", "mailboxPath": "INBOX", "id": "9"}, backend="auto")
-    assert read_result == {"id": 9, "subject": "Fallback"}
+    assert read_result == {"id": 9, "subject": "Direct Mail.app"}
     assert fallback_called == [("read", {"account": "Work", "mailboxPath": "INBOX", "id": "9"})]
 
 
