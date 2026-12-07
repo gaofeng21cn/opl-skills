@@ -6,10 +6,20 @@
   </picture>
 </p>
 
-# OPL Skills
+<p align="center"><strong>English</strong> | <a href="./README.zh-CN.md">中文</a></p>
+
+<h1 align="center">OPL Skills</h1>
 
 Independently useful public Codex workflows maintained by `gaofeng21cn`. The
 canonical repository is `gaofeng21cn/opl-skills`.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-overview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-overview.png" />
+    <img src="assets/branding/opl-skills-overview.png" alt="OPL Skills catalog overview" width="100%" />
+  </picture>
+</p>
 
 ## Repository Role
 
