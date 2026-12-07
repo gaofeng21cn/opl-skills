@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-logo-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-logo.png" />
-    <img src="assets/branding/opl-skills-logo.png" alt="OPL Skills 标志" width="132" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-logo-dark.webp" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-logo.webp" />
+    <img src="assets/branding/opl-skills-logo.webp" alt="OPL Skills 标志" width="132" decoding="async" />
   </picture>
 </p>
 
@@ -14,9 +14,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-overview-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-overview.png" />
-    <img src="assets/branding/opl-skills-overview.png" alt="OPL Skills 独立公开技能目录总览" width="100%" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/opl-skills-overview-dark.webp" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/branding/opl-skills-overview.webp" />
+    <img src="assets/branding/opl-skills-overview.webp" alt="OPL Skills 独立公开技能目录总览" width="100%" decoding="async" loading="lazy" />
   </picture>
 </p>
 
