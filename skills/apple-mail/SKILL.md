@@ -1,34 +1,29 @@
 ---
 name: apple-mail
-description: Use only for Apple Mail or Mail.app tasks on macOS, including listing accounts and mailboxes, inspecting or searching messages, and reading, marking, archiving, moving, or deleting mail. Do not use for other Apple native apps, webmail, IMAP-only work, or generic macOS automation.
+description: Use only as the macOS offline/UI-local L0 Mail.app adapter when MailX Cloud MCP (`mailx_*`) is unavailable or local Mail.app UI state is explicitly requested, including listing accounts/mailboxes, inspecting or searching messages, and reading, marking, archiving, moving, or deleting mail. Do not use for other Apple native apps, webmail, or multi-account server-synced workflows when MailX is active.
 ---
 
-# Apple Mail
+# Apple Mail (macOS L0 Local Adapter)
 
 ## Overview
 
-This skill is the macOS Mail.app entry point. It implements `mail.*` automation
-with JSON output designed for agent workflows.
+Under the TASTE v3 L0/L2 boundary:
 
-For multi-account server-side filing, full-inbox search, or auditable draft/send
-workflows, prefer **MailX Cloud** (`mailx-cloud` via `mailx.medopl.com`, or `himalaya` for direct CLI IMAP access)
-as the canonical owner. This skill drives local `Mail.app` directly via JXA/AppleScript
-for lightweight local inspection and UI-scoped operations (`accounts`, `mailboxes`,
-`recent`, `triage-meta`, `search`, `read`, `mark`, `move`, `archive`, `delete`),
-with optional `--backend himalaya` delegation.
+- **L2 Canonical Mail Owner**: **MailX Cloud MCP** (`mailx_*` via `mailx.medopl.com`) owns multi-account server-synced search, auditable triage (`communications.mail.v1#triage.propose`), draft composition, and outbound delivery.
+- **L0 Offline & UI-Local Adapter**: This skill is the zero-dependency macOS `Mail.app` entry point. It drives local `Mail.app` directly via JXA/AppleScript (with optional `--backend himalaya` CLI fallback) when `mailx_*` is unavailable/offline or when the user explicitly targets local `Mail.app` UI state (`accounts`, `mailboxes`, `recent`, `triage-meta`, `search`, `read`, `mark`, `move`, `archive`, `delete`).
 
 ## When to Use
 
-- User asks to manage Apple Mail on this Mac
-- User wants to inspect inboxes, triage messages, archive clutter, or move mail between folders
-- User specifically wants local Mail.app behavior, not Gmail web UI or IMAP libraries
+- MailX Cloud MCP (`mailx_*`) is unavailable or the machine is operating offline (L0 fallback)
+- User explicitly asks to inspect or mutate Apple Mail / `Mail.app` on this Mac
+- Task depends on UI-local `Mail.app` mailbox or message state rather than server-side IMAP/MailX state
 
-Do not use this skill for webmail sites opened in a browser.
+Do not use this skill for webmail sites opened in a browser, and prefer `mailx_*` whenever server-synced multi-account search or draft workflows are available.
 
 ## Command Surface
 
-The helper lives next to this skill at `scripts/apple_apps.py`.
-Optional `--backend {auto,mail-app,himalaya}` selects direct Mail.app execution vs
+The helper lives next to this skill at `scripts/apple_apps.py` (resolve relative to this `SKILL.md` directory).
+Optional `--backend {auto,mail-app,himalaya}` selects direct `Mail.app` execution vs
 `himalaya` CLI delegation (default: `auto`).
 
 Read-only commands:
@@ -43,7 +38,7 @@ python3 scripts/apple_apps.py mail search --account "SYSU" --query "Beta view" -
 python3 scripts/apple_apps.py mail read --id 141819 --account "SYSU" --mailbox-path "INBOX"
 ```
 
-Mutation commands (Mail.app JXA fallback only):
+Mutation commands (`Mail.app` JXA local adapter only):
 
 ```bash
 python3 scripts/apple_apps.py mail mark --id 141819 --account "SYSU" --mailbox-path "INBOX" --read true
@@ -54,23 +49,25 @@ python3 scripts/apple_apps.py mail delete --id 141819 --account "SYSU" --mailbox
 
 ## Workflow
 
-1. For daily inbox triage, start with `triage-meta`.
-2. For point lookups and thread recovery, use `search` (or switch to MailX Cloud (`mailx-cloud`) for full-mailbox search).
-3. For one-message inspection, use `recent`.
-4. Capture the returned `id`, `account`, and `mailboxPath`.
-5. Pass those exact values into `read`, `mark`, `move`, `archive`, or `delete`.
-6. For creating, reviewing, or sending drafts, hand off to MailX Cloud (`mailx-cloud`).
+1. Confirm that the local L0 `Mail.app` route applies (either `mailx_*` is unavailable or `Mail.app` was explicitly requested).
+2. For daily inbox triage, start with `triage-meta`.
+3. For point lookups and thread recovery, use `search` (or hand off to MailX Cloud `mailx_mail_search` for full-mailbox indexed search).
+4. For single-message inspection, use `recent`.
+5. Capture the returned `id`, `account`, and `mailboxPath` tuple and keep handles strictly isolated to this L0 route.
+6. Pass those exact values into `read`, `mark`, `move`, `archive`, or `delete`.
+7. For creating, reviewing, or sending drafts, hand off to MailX Cloud (`mailx_draft_create` / `mailx_draft_reply`).
 
 ## Current Limits
 
 - Header unfolding, RFC 2047 decoding, and date/Received parsing use Python's standard library `email.parser.HeaderParser` and `email.utils.parsedate_to_datetime`.
 - `triage-meta` reads lightweight metadata from headers without loading message bodies.
-- `search` prefers lightweight thread-aware matching when `--include-body` is not set; `--include-body` performs two-stage recall and batched body reads. For full-mailbox indexed search across accounts, use MailX Cloud (`mailx-cloud`).
+- `search` prefers lightweight thread-aware matching when `--include-body` is not set; `--include-body` performs two-stage recall and batched body reads. For full-mailbox indexed search across accounts, use MailX Cloud (`mailx_*`).
 - `read`, `mark`, `move`, `archive`, and `delete` are verified for top-level mailbox paths such as `INBOX` and `Archive`.
-- After `move` or `archive`, Mail may assign a new internal numeric `id`; refresh it with another `recent` or `read` before the next mutation.
+- After `move` or `archive`, `Mail.app` may assign a new internal numeric `id`; refresh it with another `recent` or `read` before the next mutation.
 
 ## Safety Rules
 
 - Default to read-only exploration first.
+- Never mix `Mail.app` numeric message IDs with MailX Cloud message/thread IDs.
 - Before destructive actions (`move`, `archive`, `delete`), identify the exact target messages from `recent` or `search`.
 - Prefer `mailboxPath` over `mailbox` when a folder name could be ambiguous.

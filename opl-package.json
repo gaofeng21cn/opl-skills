@@ -1,0 +1,84 @@
+{
+  "schema_version": "opl.package.v2",
+  "identity": {
+    "id": "opl-skills",
+    "version": "0.2.0",
+    "intent": "extension",
+    "name": {
+      "zh-CN": "OPL Skills",
+      "en-US": "OPL Skills"
+    },
+    "summary": {
+      "zh-CN": "可独立安装复用的通用非研发工作流与本机应用适配器技能集合。",
+      "en-US": "Independently reusable non-development workflows and local application adapter skills."
+    },
+    "publisher": "one-person-lab",
+    "license": "Apache-2.0",
+    "icon": "assets/branding/opl-skills-logo.png",
+    "repository": "https://github.com/gaofeng21cn/opl-skills",
+    "default_prompts": [
+      "Diagnose macOS disk growth and produce an evidence-bound cleanup plan.",
+      "Triage today's local Apple Mail inbox via the macOS offline L0 adapter.",
+      "Prepare academic defense slides and speaker notes from a manuscript."
+    ]
+  },
+  "dependencies": {
+    "opl_base": "^2.0.0",
+    "runtimes": [
+      {
+        "name": "python",
+        "version": ">=3.10"
+      }
+    ]
+  },
+  "provides": {
+    "skills": [
+      {
+        "id": "academic-defense-prep",
+        "path": "./skills/academic-defense-prep",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "apple-mail",
+        "path": "./skills/apple-mail",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "evidence-bound-closeout",
+        "path": "./skills/evidence-bound-closeout",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "external-learning-landing",
+        "path": "./skills/external-learning-landing",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "mac-disk-steward",
+        "path": "./skills/mac-disk-steward",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "mail-triage",
+        "path": "./skills/mail-triage",
+        "exposure": "opt_in"
+      },
+      {
+        "id": "xiaohongshu-repo-scout",
+        "path": "./skills/xiaohongshu-repo-scout",
+        "exposure": "opt_in"
+      }
+    ]
+  },
+  "distribution": {
+    "oci": "ghcr.io/gaofeng21cn/one-person-lab-packages/opl-skills",
+    "visibility": "public"
+  },
+  "host_hints": {
+    "codex": {
+      "sync_enabled": false,
+      "plugin_name": "opl-skills",
+      "category": "Productivity"
+    }
+  }
+}

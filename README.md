@@ -41,7 +41,17 @@ this repository does not copy them.
 Skill ID to its source path and browsing category. Categories never install
 Skills. There are no presets or wildcard installation rules.
 
-## Install
+## Package & Install
+
+### OPL Package (`opl.package.v2`)
+
+This repository ships a root [`opl-package.json`](opl-package.json)
+(`schema_version: "opl.package.v2"`, `id: "opl-skills"`) exposing all cataloged
+Skills as `opt_in` extensions (`ghcr.io/gaofeng21cn/one-person-lab-packages/opl-skills`).
+Repository validation enforces 1-to-1 parity between `opl-package.json`,
+`contracts/skill-catalog.json`, and `skills/*/SKILL.md`.
+
+### Standalone Codex Installer
 
 Install only the requested Skill IDs with the bundled Codex installer:
 

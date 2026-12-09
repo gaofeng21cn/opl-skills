@@ -32,7 +32,13 @@ OPL 体系内的软件研发类 Skills 归属 OPL Flow 插件并共享统一的�
 
 [`contracts/skill-catalog.json`](contracts/skill-catalog.json) 将每个精确 Skill ID 映射至源码目录与浏览分类。分类标签仅用于检索，不触发批量或通配安装，也不设隐式预设包。
 
-## 按需安装
+## 包标准与按需安装
+
+### OPL 标准包（`opl.package.v2`）
+
+仓库根目录提供 [`opl-package.json`](opl-package.json)（`schema_version: "opl.package.v2"`，`id: "opl-skills"`），将目录内全部公开技能以 `opt_in` 按需启用方式纳入统一 OCI 包分发契约（`ghcr.io/gaofeng21cn/one-person-lab-packages/opl-skills`）。校验门禁强制锁定 `opl-package.json`、`contracts/skill-catalog.json` 与 `skills/*/SKILL.md` 的一对一对齐。
+
+### 单技能独立安装
 
 使用 Codex 内置安装器按精确 Skill ID 安装所需技能：
 

@@ -1,135 +1,115 @@
 ---
 name: mail-triage
-description: Use when triaging today's new emails through Apple Mail, filtering review invitations, or explaining manuscript status updates and thread context; route full-inbox, multi-day, synced, or auditable work to MailX Cloud (`mailx-cloud`).
+description: Use when triaging today's new emails via the local macOS Apple Mail L0 adapter (when MailX Cloud MCP `mailx_*` is unavailable or local Mail.app state is explicitly requested), filtering academic review invitations, or explaining manuscript status updates under `opl-persona` mail policy governance.
 ---
 
-# Mail Triage
+# Mail Triage (L0 Local Companion Aligned with `opl-persona`)
 
 ## Overview
 
-This skill is the lightweight Apple Mail path for deciding which new emails are
-worth attention. It is optimized for same-day screening, academic inboxes,
-review invitations, manuscript status updates, and ongoing conversations. It is
-a companion to MailX Cloud (`mailx-cloud`), not a replacement for it.
+This skill provides same-day inbox screening, academic review-invitation filtering,
+and manuscript status explanation on top of the local `apple-mail` L0 adapter,
+while sharing the same mail governance contract and 7-way classification taxonomy
+defined by `opl-persona` (`communications.mail.v1#triage.propose` / `opl-mailx-mail-triage-evidence.v1`).
 
-## Route Selection
+## Route Selection (L2 MailX vs. L0 Apple Mail)
 
-Choose exactly one mailbox-fact route before inspecting messages.
+Choose **one** mailbox-fact route before inspecting messages:
 
-Use this skill with `apple-mail` when the request is primarily:
+- **Prefer L2 MailX Cloud MCP (`mailx_*` + `opl-persona`)** when available for:
+  - complete multi-account inbox coverage, multi-day windows, or explicit IMAP sync freshness;
+  - auditable batch proposals (`communications.mail.v1#triage.propose`), draft creation, or filing;
+  - stable manuscript author/recipient header routing across historical threads.
+- **Use this skill with `apple-mail` (L0 Local Adapter)** when:
+  - MailX Cloud MCP (`mailx_*`) is unavailable or offline;
+  - the user explicitly asks to inspect Apple Mail / `Mail.app` on this Mac;
+  - the request depends on UI-local `Mail.app` mailbox or read/unread state for a quick same-day screen.
 
-- a quick screen of today's new mail;
-- explicitly about Apple Mail or Mail.app;
-- dependent on UI-local mailbox, read/unread, or message state;
-- a narrow thread or status lookup that does not require a fresh IMAP sync.
+Honor a route the user names explicitly. Never scan the same request through both
+routes or mix handles across routes:
 
-Use MailX Cloud (`mailx-cloud`) instead when the request requires:
+- `apple-mail` uses the exact `(id, account, mailboxPath)` tuple.
+- MailX Cloud (`mailx_*`) uses its own `(account, folder, message_id / conversation_id)` identifiers.
+- If an L0 screen reveals that full-mailbox or server-synced coverage is required, state the handoff and restart fact gathering in MailX Cloud instead of combining results.
 
-- the complete current inbox, multiple dates, or every configured account;
-- explicit IMAP sync freshness or broad historical search;
-- bulk classification, cleanup, or an auditable batch operation;
-- stable manuscript first-author routing across recipient headers and history.
+## Persona Mail Policy Resolution
 
-Honor a route the user names explicitly. Do not scan the same request through
-both routes. If the Apple Mail screen reveals that the workbench is required,
-state the handoff and restart fact gathering there instead of combining results.
+Before making personal triage or routing judgments, resolve policy inputs in order:
 
-## Shared Private Policy
+1. **OPL Persona Knowledge Registry** (when running inside an OPL profile, e.g. `$OPL_PROFILE_DIR` or `~/Library/Application Support/OPL/opl/profiles/<profile>`): read `<profile>/data/persona/knowledge-inputs.json` and load the registered `mail_policy` entry (plus optional `identity`, `team`, and `projects` entries).
+2. **Standalone Fallback**: when no active OPL profile or `mail_policy` source is registered, apply this skill's built-in academic/collaborator rules and [`references/journal-evaluation.md`](references/journal-evaluation.md).
 
-Before making personal triage or routing judgments, read the local mail-workbench
-workflow notes when present (for example `~/workspace/mail-workbench/notes/current-workflow.md`),
-or fall back to this skill's built-in rules and
-[`references/journal-evaluation.md`](references/journal-evaluation.md).
+Reading policy inputs never grants permission to send, delete, archive, move, or mark mail without explicit user approval.
 
-While the Apple Mail route is active, mailbox facts come exclusively from Apple Mail.
-Keep route identifiers isolated:
+## Triage Taxonomy (`opl-persona` 7-Way Classification)
 
-- Apple Mail uses the exact `id`, `account`, and `mailboxPath` tuple.
-- MailX Cloud (`mailx-cloud`) uses its own account, folder, and message identifiers.
-- Never translate, substitute, or combine handles across routes. Execute a follow-up
-  operation only through the route that produced its handle.
+Assign every triaged message thread one primary `classification` and one `priority`:
+
+- **`classification`**:
+  - `remind`: time-sensitive deadline, editorial/proof action, or commitment requiring a reminder
+  - `needs_user_reply`: direct collaborator, editorial, institutional, or personal message awaiting user judgment
+  - `draft_candidate`: routine reply where a draft response can be prepared for review
+  - `archive_candidate`: low-signal notification or completed update safe to archive after review
+  - `trash_candidate`: verifiable spam, predatory solicitation, or disposable promotional noise
+  - `fyi`: noteworthy status update (such as manuscript under-review progression) requiring awareness without immediate action
+  - `needs_more_context`: ambiguous message requiring thread recovery before classification
+- **`priority`**: `highest`, `high`, `normal`, or `low`.
 
 ## Workflow
 
-1. Select the Apple Mail route and load `apple-mail` first.
-2. Read the shared private policy entry point when available.
-3. Start with lightweight metadata, not full bodies:
+1. Confirm the L0 `apple-mail` route applies and locate `apple_apps.py` relative to the sibling `apple-mail` skill (`../apple-mail/scripts/apple_apps.py` from this `SKILL.md` directory).
+2. Load `mail_policy` (and optional `identity` / `team` / `projects`) from `<profile>/data/persona/knowledge-inputs.json` when available.
+3. Start with lightweight header metadata rather than full bodies:
 
 ```bash
-python3 ~/.codex/skills/apple-mail/scripts/apple_apps.py mail triage-meta --limit 8 --include-read --on-date "YYYY-MM-DD"
+APPLE_MAIL_CLI="<path-to-apple-mail-skill>/scripts/apple_apps.py"
+python3 "$APPLE_MAIL_CLI" mail triage-meta --limit 8 --include-read --on-date "YYYY-MM-DD"
 ```
 
-4. Keep messages required by the shared private policy. Without that overlay,
-   keep at least:
-
-- review invitations
-- manuscript status updates
-- manuscript conversations or follow-up threads
-- editorial responsibilities
-- direct academic, business, collaborator, or institutional requests
-
-5. For each kept email, use the exact `id`, `account`, and `mailboxPath` to read the body:
+4. Keep messages prioritized by `mail_policy`. Without a custom policy overlay, keep at least:
+   - reputable journal review invitations
+   - manuscript status updates, proofs, and revision decisions
+   - manuscript conversations or co-author threads
+   - editorial responsibilities
+   - direct academic, clinical, collaborator, or institutional requests
+5. For each kept candidate, read the body using the exact `(id, account, mailboxPath)` tuple:
 
 ```bash
-python3 ~/.codex/skills/apple-mail/scripts/apple_apps.py mail read --id <id> --account "<account>" --mailbox-path "<mailbox>"
+python3 "$APPLE_MAIL_CLI" mail read --id <id> --account "<account>" --mailbox-path "<mailbox>"
 ```
 
-6. If the current email does not explain enough context, use thread-aware search with the best available clue. The clue can be a manuscript id, title fragment, sender, order number, project name, meeting code, or any other structured identifier.
+6. If a message lands in `needs_more_context`, run thread-aware search using a structured clue (manuscript ID, title fragment, sender, grant/project code):
 
 ```bash
-python3 ~/.codex/skills/apple-mail/scripts/apple_apps.py mail search --account "<account>" --query "<manuscript id or title fragment>" --limit 10 --include-read
+python3 "$APPLE_MAIL_CLI" mail search --account "<account>" --query "<manuscript id or title fragment>" --limit 10 --include-read
 ```
 
-7. Read 1-2 related emails from the returned thread context only if the current email still lacks enough detail.
-8. If a decision requires complete-inbox coverage, fresh IMAP state, stable batch
-   handles, or recipient evidence Apple Mail cannot expose, hand off to
-   MailX Cloud (`mailx-cloud`) and restart that part of the inspection there.
+7. Read 1–2 related messages from the thread only when needed to resolve what changed and who is waiting.
+8. If complete-inbox coverage, fresh IMAP sync, or draft/batch execution is needed, hand off cleanly to MailX Cloud (`mailx_*`).
 
 ## Review Invitations
 
-- Extract the journal name from the subject, sender, and body.
-- Use model knowledge first. If the journal is clearly reputable and well known, keep it.
-- If the journal quality is uncertain, use a dedicated search or retrieval tool
-  to inspect official journal or publisher pages; follow the active browser
-  routing policy only when page interaction is needed.
-- If the journal is still unfamiliar, weak, spammy, or hard to verify, treat it as not worth attention and ignore it.
+- Extract the journal and publisher from subject, sender, and body.
+- Keep invitations from established, reputable journals matching the user's field or `mail_policy`.
+- When journal reputation is uncertain, verify official journal/publisher indexing via search tools and consult [`references/journal-evaluation.md`](references/journal-evaluation.md).
+- Classify unfamiliar, predatory, or unverified mass invitations as `trash_candidate` or `archive_candidate` (`low` priority) with a one-line dismissal note.
 
-Read [`references/journal-evaluation.md`](references/journal-evaluation.md) when
-judging invitation quality if the shared private overlay does not provide a
-more specific rule.
+## Status Updates and Manuscript Threads
 
-## Status Updates And Conversations
+Do not reduce manuscript updates to title-only notifications. Explain:
 
-These emails must not be summarized as title-only notifications. Explain:
-
-- which manuscript this is about
-- what exactly changed
-- whether review is complete, proof is ready, revision is reactivated, or someone is waiting for your response
-- what this means in the current thread context
-- whether you likely need to act
-
-If the user may not remember the thread context, reconstruct it from the current email and the related thread results.
+- which manuscript or project the thread concerns
+- what specifically changed (e.g., under review, decision ready, revision requested, proof available)
+- what it implies in the current thread context
+- the assigned `classification`, `priority`, and whether user action is needed
 
 ## Output Format
 
-Use concise Chinese output and the shared private report contract when it was
-loaded. For each email worth attention, include:
+Present concise Chinese triage results respecting any active `mail_policy` report format. For each actionable or noteworthy email (`remind`, `needs_user_reply`, `draft_candidate`, `fyi`), include:
 
-- email type
-- manuscript or journal name
-- what happened
-- why it matters
-- whether action is needed
+- `classification` & `priority`
+- manuscript, journal, or sender subject
+- what happened and why it matters
+- recommended next action
 
-For low-value review invitations, one short dismissal line is enough.
-
-## Notes
-
-- Prefer `triage-meta` over `recent` for daily screening because it is lighter and faster.
-- Treat `search` as the main tool for context recovery after a candidate email is identified.
-- Do not browse unless the journal quality is uncertain or the user explicitly wants verification.
-- For web checks, prefer official sources through the active research route.
-- Reading shared policy never grants permission to send, delete, archive, move,
-  or mark mail.
-- Do not claim IMAP freshness or complete-inbox coverage from
-  the Apple Mail route.
+Summarize `archive_candidate` / `trash_candidate` items in a compact dismissal line without mutating the mailbox unless explicitly instructed.
