@@ -1,0 +1,23 @@
+{
+  "strategy": "daily_patch",
+  "prepare": [],
+  "verify": [
+    [
+      "python3",
+      "scripts/validate_skills.py"
+    ],
+    [
+      "python3",
+      "scripts/validate_skill_catalog.py"
+    ],
+    [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "skills/mac-disk-steward/tests"
+    ]
+  ],
+  "version_files": []
+}
